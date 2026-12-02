@@ -52,7 +52,7 @@ export function HeroIntro() {
 					href={profile.cv}
 					target='_blank'
 					rel='noreferrer'
-					className='group label inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/70 px-6 py-3.5 text-foreground backdrop-blur-sm transition-colors hover:border-foreground/40'>
+					className='group label inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/85 px-6 py-3.5 text-foreground transition-colors hover:border-foreground/40'>
 					Download CV
 					<ArrowDownToLine className='size-4 transition-transform group-hover:translate-y-0.5' />
 				</a>

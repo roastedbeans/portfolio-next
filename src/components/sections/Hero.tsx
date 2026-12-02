@@ -58,7 +58,7 @@ export function Hero() {
 					10.32° N Cebu — 37.57° N Seoul
 				</span>
 				<div className='absolute inset-x-0 bottom-6 flex justify-center'>
-					<div className='label flex items-center gap-3 rounded-full bg-background/85 py-2 pr-5 pl-4 text-foreground backdrop-blur-sm'>
+					<div className='label flex items-center gap-3 rounded-full bg-background/90 py-2 pr-5 pl-4 text-foreground'>
 						<span className='relative block h-5 w-px overflow-hidden bg-foreground/15'>
 							<span className='hero-cue-line absolute inset-0 bg-foreground' />
 						</span>

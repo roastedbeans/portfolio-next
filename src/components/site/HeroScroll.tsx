@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
 	motion,
 	useReducedMotion,
@@ -28,6 +28,54 @@ function useHero() {
 	const state = useContext(HeroContext);
 	if (!state) throw new Error('Hero parts must be rendered inside HeroScroll');
 	return state;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const MAX_BITMAP_WIDTH = 4096;
+
+// Draws a layer's SVG into a canvas cropped to the art, so zooming it never re-rasterises vectors.
+async function bake(source: HTMLElement, canvas: HTMLCanvasElement) {
+	const svg = source.querySelector('svg');
+	const art = svg?.firstElementChild;
+	if (!svg || !(art instanceof SVGGraphicsElement)) return false;
+
+	const width = source.offsetWidth;
+	const height = source.offsetHeight;
+	const view = svg.viewBox.baseVal;
+	const unit = Math.max(width / view.width, height / view.height);
+	const box = art.getBBox();
+	const toPx = (y: number) => height - (view.y + view.height - y) * unit;
+	const top = Math.max(0, Math.floor(toPx(box.y - 4)));
+	const bottom = Math.min(height, Math.ceil(toPx(box.y + box.height + 4)));
+	if (!width || bottom <= top) return false;
+
+	const ratio = Math.min(window.devicePixelRatio || 1, 2, MAX_BITMAP_WIDTH / width);
+	const clone = svg.cloneNode(true) as SVGSVGElement;
+	clone.setAttribute('xmlns', SVG_NS);
+	clone.setAttribute('width', String(width * ratio));
+	clone.setAttribute('height', String(height * ratio));
+	clone.removeAttribute('class');
+	for (const [, id] of clone.outerHTML.matchAll(/url\(#([\w-]+)\)/g)) {
+		const shared = clone.querySelector(`#${id}`) ? null : document.getElementById(id);
+		if (shared) clone.append(shared.cloneNode(true));
+	}
+	const paper = getComputedStyle(svg).getPropertyValue('--scape-paper').trim();
+	const markup = new XMLSerializer()
+		.serializeToString(clone)
+		.replaceAll('var(--scape-paper)', paper);
+
+	const image = new Image();
+	image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+	await image.decode();
+
+	const [originX, originY] = getComputedStyle(source).transformOrigin.split(' ').map(parseFloat);
+	canvas.width = Math.round(width * ratio);
+	canvas.height = Math.round((bottom - top) * ratio);
+	canvas.style.top = `${top}px`;
+	canvas.style.height = `${bottom - top}px`;
+	canvas.style.transformOrigin = `${originX}px ${originY - top}px`;
+	canvas.getContext('2d')?.drawImage(image, 0, -top * ratio, width * ratio, height * ratio);
+	return true;
 }
 
 const ramp = (value: number, [from, to]: Range) =>
@@ -59,15 +107,53 @@ export function HeroScroll({ children }: { children: React.ReactNode }) {
 export function HeroLayer({ depth, children }: { depth: number; children: React.ReactNode }) {
 	const { progress, still } = useHero();
 	const scale = useTransform(progress, (p) =>
-		still ? 1 : depth / Math.max(depth - p * TRAVEL, 0.05),
+		still ? 1 : Math.min(FADE_TO, depth / Math.max(depth - p * TRAVEL, depth / FADE_TO)),
 	);
 	const opacity = useTransform(scale, [FADE_FROM, FADE_TO], [1, 0]);
 	const visibility = useTransform(scale, (s) => (s >= FADE_TO ? 'hidden' : 'visible'));
+	const source = useRef<HTMLDivElement>(null);
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const [baked, setBaked] = useState(false);
+
+	useEffect(() => {
+		let run = 0;
+		let timer = 0;
+		const render = async () => {
+			const current = ++run;
+			if (!source.current || !canvas.current) return;
+			const done = await bake(source.current, canvas.current).catch(() => false);
+			if (current === run) setBaked(done);
+		};
+		const onResize = () => {
+			run++;
+			setBaked(false);
+			window.clearTimeout(timer);
+			timer = window.setTimeout(render, 200);
+		};
+		render();
+		window.addEventListener('resize', onResize);
+		return () => {
+			run++;
+			window.clearTimeout(timer);
+			window.removeEventListener('resize', onResize);
+		};
+	}, []);
 
 	return (
-		<motion.div className='hero-layer' style={{ scale, opacity, visibility }}>
-			{children}
-		</motion.div>
+		<>
+			<motion.div
+				ref={source}
+				className='hero-layer'
+				data-baked={baked || undefined}
+				style={{ scale, opacity, visibility }}>
+				{children}
+			</motion.div>
+			<motion.canvas
+				ref={canvas}
+				className='hero-layer-bitmap'
+				style={{ scale, opacity, visibility }}
+			/>
+		</>
 	);
 }
 
@@ -95,9 +181,10 @@ export function HeroFade({
 		return entering + exiting;
 	});
 	const pointerEvents = useTransform(opacity, (o) => (o < 0.4 ? 'none' : 'auto'));
+	const visibility = useTransform(opacity, (o) => (o === 0 ? 'hidden' : 'visible'));
 
 	return (
-		<motion.div className={className} style={{ opacity, y, pointerEvents }}>
+		<motion.div className={className} style={{ opacity, y, pointerEvents, visibility }}>
 			{children}
 		</motion.div>
 	);

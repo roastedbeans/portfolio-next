@@ -9,9 +9,9 @@ export function Footer() {
 			<div className='footer-card relative isolate overflow-hidden rounded-2xl'>
 				<FooterGuides />
 
-				<LandscapeEcho className='absolute inset-x-0 bottom-0 h-[clamp(14rem,37.5vw,36rem)] overflow-hidden' />
+				<LandscapeEcho className='absolute inset-x-0 bottom-0 h-[max(14rem,37.5vw)] overflow-hidden' />
 
-				<div className='footer-grid relative gap-y-12 pt-20 pb-[clamp(12rem,30vw,28rem)] sm:pt-24'>
+				<div className='footer-grid relative gap-y-12 pt-20 pb-[max(12rem,30vw)] sm:pt-24'>
 					<ScrollReveal
 						variant='heading'
 						className='col-start-2 flex flex-col items-center px-4 text-center'>
