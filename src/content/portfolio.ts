@@ -15,6 +15,17 @@ export interface NavItem {
 	href: string;
 }
 
+export interface FooterLink {
+	label: string;
+	href: string;
+	external?: boolean;
+}
+
+export interface FooterColumn {
+	title: string;
+	links: FooterLink[];
+}
+
 export interface ExperienceItem {
 	role: string;
 	company: string;
@@ -132,6 +143,30 @@ export const navItems: NavItem[] = [
 	{ label: 'Work', href: '#work' },
 	{ label: 'Skills', href: '#skills' },
 	{ label: 'Contact', href: '#contact' },
+];
+
+export const footerColumns: FooterColumn[] = [
+	{ title: 'Navigate', links: navItems },
+	{
+		title: 'Background',
+		links: [
+			{ label: 'Education', href: '#education' },
+			{ label: 'Recognition', href: '#recognition' },
+			{ label: 'Publications', href: '#publications' },
+			{ label: 'Community', href: '#community' },
+		],
+	},
+	{
+		title: 'Connect',
+		links: [
+			...socials.map((s) => ({
+				label: s.label,
+				href: s.href,
+				external: s.href.startsWith('http'),
+			})),
+			{ label: 'Download CV', href: profile.cv, external: true },
+		],
+	},
 ];
 
 export const experience: ExperienceItem[] = [

@@ -1,3 +1,4 @@
+import { Backdrop } from '@/components/site/Backdrop';
 import { Nav } from '@/components/site/Nav';
 import { Footer } from '@/components/site/Footer';
 import { Hero } from '@/components/sections/Hero';
@@ -14,6 +15,7 @@ import { Contact } from '@/components/sections/Contact';
 export default function Home() {
 	return (
 		<>
+			<Backdrop />
 			<Nav />
 			<main>
 				<Hero />
